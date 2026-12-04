@@ -4,5 +4,5 @@
   "timezone": "Europe/Madrid",
   "dependencyDashboard": true,
   "automerge": false,
-  "enabledManagers": ["github-actions", "homeassistant-manifest"]
+  "enabledManagers": ["github-actions", "homeassistant-manifest", "pip_requirements"]
 }

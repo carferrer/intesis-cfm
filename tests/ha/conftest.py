@@ -7,6 +7,11 @@ import pytest
 from custom_components.intesisbox.intesisbox import IntesisBox
 
 
+@pytest.fixture(autouse=True)
+def custom_integrations(enable_custom_integrations):
+    """Allow the integration to load with either version's HA test plugin."""
+
+
 @pytest.fixture
 def controller():
     box = IntesisBox("192.0.2.1")

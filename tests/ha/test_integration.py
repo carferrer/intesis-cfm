@@ -1,4 +1,4 @@
-"""Exercise setup, services and entity registry compatibility on HA 2026.11.2."""
+"""Exercise setup, services and entity registry compatibility on supported HA versions."""
 
 from unittest.mock import AsyncMock, patch
 
@@ -6,12 +6,59 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util.unit_system import METRIC_SYSTEM, US_CUSTOMARY_SYSTEM
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.intesisbox import async_unload_entry
 from custom_components.intesisbox.diagnostics import async_get_config_entry_diagnostics
 
 MAC = "001DC9A2C911"
+
+
+@pytest.mark.parametrize(
+    ("units", "ambient", "target", "requested"),
+    # HA displays Fahrenheit using whole-degree precision by default.
+    [(METRIC_SYSTEM, 20, 24, 25), (US_CUSTOMARY_SYSTEM, 68, 75, 77)],
+)
+async def test_native_temperatures_and_commands(
+    hass, mock_client, caplog, units, ambient, target, requested
+):
+    """Display user units, but always send tenths of Celsius over WMP."""
+    hass.config.units = units
+    await setup_entry(hass)
+    entity_id = er.async_get(hass).async_get_entity_id("climate", "intesisbox", MAC)
+    mock_client.data_received(b"CHN,1:AMBTEMP,200\rCHN,1:SETPTEMP,240\r")
+    attributes = hass.states.get(entity_id).attributes
+    assert attributes["current_temperature"] == pytest.approx(ambient)
+    assert attributes["temperature"] == pytest.approx(target)
+    with patch.object(mock_client, "_write") as write:
+        await hass.services.async_call(
+            "climate",
+            "set_temperature",
+            {"entity_id": entity_id, "temperature": requested},
+            blocking=True,
+        )
+        await hass.services.async_call(
+            "climate",
+            "set_hvac_mode",
+            {"entity_id": entity_id, "hvac_mode": "heat"},
+            blocking=True,
+        )
+    assert [call.args[0] for call in write.call_args_list] == [
+        "SET,1:SETPTEMP,250",
+        "SET,1:MODE,HEAT",
+        "SET,1:SETPTEMP,240",
+    ]
+    mock_client.data_received(b"CHN,1:AMBTEMP,-32768\rCHN,1:SETPTEMP,-32768\r")
+    attributes = hass.states.get(entity_id).attributes
+    assert attributes["current_temperature"] is None
+    assert attributes["temperature"] is None
+    assert not [
+        record.message
+        for record in caplog.records
+        if "deprecated" in record.message.lower()
+        and "intesisbox" in record.message.lower()
+    ]
 
 
 async def setup_entry(hass, unique_id=MAC):

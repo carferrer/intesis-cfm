@@ -1,1 +1,1 @@
-"""pytest-homeassistant is loaded automatically from its pytest11 entry point."""
+"""The installed HA test plugin loads through its pytest11 entry point."""

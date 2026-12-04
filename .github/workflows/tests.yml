@@ -6,16 +6,49 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
+  ruff:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/ruff-action@v4.1.0
+        with:
+          version-file: requirements-test.txt
+          args: check .
+      - uses: astral-sh/ruff-action@v4.1.0
+        with:
+          version-file: requirements-test.txt
+          args: format --check custom_components/intesisbox tests scripts
+  test:
+    name: Tests (${{ matrix.ha-target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ha-target: [minimum, current]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.15'
+          # Match home-assistant/core 2026.12.0 (.python-version).
+          python-version: '3.14.10'
           cache: pip
-      - run: python -m pip install -r requirements-test.txt
-      - run: ruff check .
-      - run: ruff format --check custom_components/intesisbox tests scripts
+      - name: Install test dependencies
+        env:
+          HA_TARGET: ${{ matrix.ha-target }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          requirements = Path("requirements-test.txt").read_text()
+          if os.environ["HA_TARGET"] == "minimum":
+              version = json.loads(Path("hacs.json").read_text())["homeassistant"]
+              requirements = re.sub(r"(?m)^pytest-homeassistant==[^\n]+", f"pytest-homeassistant=={version}", requirements)
+          Path(os.environ["RUNNER_TEMP"], "requirements-test.txt").write_text(requirements)
+          PY
+          python -m pip install -r "$RUNNER_TEMP/requirements-test.txt"
+      - run: python -m pip check
       - run: python -m unittest discover -s tests/protocol -v
       - run: pytest tests/ha -q
