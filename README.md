@@ -21,7 +21,7 @@ con el archivo `intesisbox.zip`:
 4. Si ya tienes la integración configurada, conserva su entrada: no la elimines.
    Para instalaciones nuevas, añade **IntesisBox** desde Dispositivos y servicios.
 
-Versión mínima declarada para esta edición: Home Assistant **2026.9.1**.
+Versión mínima declarada para esta edición: Home Assistant **2026.11.0**.
 Este repositorio se añade como repositorio personalizado; no implica su inclusión
 en el catálogo predeterminado de HACS. Evita gestionar simultáneamente dos
 repositorios HACS que instalen el mismo dominio `intesisbox`.
@@ -30,7 +30,8 @@ repositorios HACS que instalen el mismo dominio `intesisbox`.
 
 En cada cambio y pull request se ejecutan:
 
-- **Tests**: Ruff, formato, pruebas TCP y pruebas con HA 2026.9.1.
+- **Tests**: Ruff, formato, pruebas TCP y pruebas con HA 2026.11.0 y 2026.12.0
+  (Python 3.14.10).
 - **Hassfest**: validación del manifiesto y estructura de la integración.
 - **HACS validation**: requisitos del repositorio para HACS.
 - **Build ZIP for HACS**: genera y verifica `intesisbox.zip`, disponible como
@@ -38,8 +39,9 @@ En cada cambio y pull request se ejecutan:
 
 Hassfest y HACS también se ejecutan diariamente y pueden lanzarse manualmente.
 Renovate tiene una configuración para proponer actualizaciones de las acciones
-y requisitos del manifiesto, sin fusionarlas automáticamente. Para que actúe,
-la aplicación Renovate debe tener acceso a este repositorio.
+y requisitos del manifiesto y de pruebas, sin fusionarlas automáticamente.
+Para que actúe, la aplicación Renovate debe tener acceso a este repositorio.
+CI toma la versión mínima de `hacs.json` y la actual de `requirements-test.txt`.
 
 Al publicar una release, el flujo comprueba que su etiqueta (por ejemplo,
 `v2.1.0`) coincide con `manifest.json` y adjunta `intesisbox.zip`. El flujo no
@@ -51,12 +53,14 @@ El código mantiene la licencia MIT de James Nimmo, incluida en `LICENSE`.
 El icono procede del [repositorio de marcas de Home Assistant](https://github.com/home-assistant/brands/tree/master/custom_integrations/intesisbox)
 y representa la marca Intesis de su titular.
 
-## Versión 2.1.0
+## Configuración y funcionamiento
 
-Dirigida a Home Assistant **2026.9.1**. La configuración se realiza desde
+Dirigida a Home Assistant **2026.11.0**. La configuración se realiza desde
 **Ajustes → Dispositivos y servicios → Añadir integración → IntesisBox**,
 introduciendo la IP o el nombre de host del equipo.
 
+- Utiliza la API nativa de temperaturas de ClimateEntity, disponible desde HA
+  2026.11; las versiones anteriores de HA ya no están soportadas.
 - Comprueba la conexión y las capacidades antes de guardar la configuración.
 - Evita duplicados por host y MAC.
 - Actualiza las entidades al recibir cambios del equipo. Conserva una consulta
@@ -97,11 +101,11 @@ Los comandos se reflejan cuando el dispositivo comunica su estado; no se simula
 una confirmación del equipo.
 
 Las pruebas automatizadas utilizan un servidor WMP simulado y Home Assistant
-2026.9.1; no sustituyen la validación de cada modelo físico.
+2026.11.0 y 2026.12.0; no sustituyen la validación de cada modelo físico.
 
 ## Desarrollo y pruebas
 
-Con Python 3.14.2 o posterior y Linux:
+Con Python 3.14.10 y Linux:
 
 ```sh
 python -m pip install -r requirements-test.txt
@@ -110,6 +114,9 @@ ruff format --check custom_components/intesisbox tests
 python -m unittest discover -s tests/protocol -v
 pytest tests/ha -q
 ```
+
+Para comprobar HA 2026.11.0, utiliza otro entorno virtual e instala
+`pytest-homeassistant==2026.11.0`. CI prueba ambas versiones por separado.
 
 Las pruebas de protocolo también pueden ejecutarse sin Home Assistant usando
 Python 3.12 o posterior. El emulador manual se inicia con

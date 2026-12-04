@@ -91,7 +91,7 @@ class IntesisBoxAC(ClimateEntity):
     """Publish acknowledged device state immediately without HA polling."""
 
     _attr_should_poll = False
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
 
     def __init__(
         self,
@@ -135,8 +135,8 @@ class IntesisBoxAC(ClimateEntity):
     def _refresh_state(self) -> None:
         controller = self._controller
         self._attr_available = controller.is_connected
-        self._attr_current_temperature = controller.ambient_temperature
-        self._attr_target_temperature = controller.setpoint
+        self._attr_native_current_temperature = controller.ambient_temperature
+        self._attr_native_target_temperature = controller.setpoint
         self._attr_min_temp = (
             controller.min_setpoint if controller.min_setpoint is not None else 7
         )
@@ -224,8 +224,8 @@ class IntesisBoxAC(ClimateEntity):
             self._command(
                 self._controller.set_mode, MAP_OPERATION_MODE_TO_IB[hvac_mode]
             )
-            if self.target_temperature is not None:
-                self._command(self._controller.set_temperature, self.target_temperature)
+            if (temperature := self._controller.setpoint) is not None:
+                self._command(self._controller.set_temperature, temperature)
 
     async def async_turn_on(self) -> None:
         self._command(self._controller.set_power_on)
